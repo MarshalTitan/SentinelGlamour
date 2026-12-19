@@ -10,9 +10,13 @@ void Check(bool ok, string message)
     ++count;
 }
 
+Check(Feature.BrowseAction(1200,186) == ("Browse outfits",254f), "Browse button reserves text and icon width");
+Check(Feature.BrowseAction(525,186) == ("Outfits",163f), "Compact browse action keeps title space");
+
 var s = new Settings();
 Check(s.Theme==2 && !s.UseCollect,"Obsidian and local-only by default");
 using var f = Demo.Create(s);
+Check(f.Summary().EndsWith("2 wanted · 1 plan") && f.Summary().Length <= 160, "Hub reports a single plan in the singular");
 var j = f.Book!;
 var w = f.Closet;
 var l = f.Library;

@@ -79,11 +79,11 @@ internal sealed partial class Feature
                 var f = Closet.Status(pick.Item);
                 int mid = 110+(i++)*82;
                 var left = box.Width>645 ? 215 : 142;
-                DrawGameIcon(box,item?.Icon??0,16,mid,55,ObsidianIcon.Picture);
+                DrawGameIcon(box,item?.Icon??0,16,mid,55,ObsidianIcon.Bag,pick.Slot);
                 var dyes = string.Join(" / ", new byte[]{pick.First,pick.Second}.Take(item?.Dyes??0)
                     .Select(id=>Library.Dyes.GetValueOrDefault(id)??"Unknown"));
                 box.Text(item?.Name??$"Item #{pick.Item}",85,mid-17,20,box.Width-left-95,Ink,true);
-                box.Text(Short(f)+"   ·   "+dyes,85,mid+18,17,box.Width-left-95,Tint(f));
+                box.Text(dyes.Length == 0 ? Short(f) : Short(f)+"   ·   "+dyes,85,mid+18,17,box.Width-left-95,Tint(f));
                 if (box.Hit($"info{pick.Slot}",12,mid-37,box.Width-left-17,72,"View acquisition and ownership")) OpenItem(pick.Item);
                 float actionWidth = (left-29)/3f;
                 if (box.Button("edit"+pick.Slot,"Edit",box.Width-left,mid-21,actionWidth,42)) Edit(pick);
@@ -129,7 +129,7 @@ internal sealed partial class Feature
         foreach (var row in equipment.Skip(choiceOffset).Take(5))
         {
             var status = Closet.Status(row.Id);
-            DrawGameIcon(c,row.Icon,8,y+36,52,ObsidianIcon.Picture);
+            DrawGameIcon(c,row.Icon,8,y+36,52,ObsidianIcon.Bag,row.Slot);
             c.Text(row.Name,74,y+19,21,c.Width-196,Ink,true);
             c.Text(Short(status)+"   ·   "+row.Requirements,74,y+50,17,c.Width-196,Tint(status));
             if (c.Button($"select{row.Id}","Select",c.Width-112,y+14,106,43,color:Mint))

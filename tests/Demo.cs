@@ -22,11 +22,13 @@ internal static class Demo
                 library.GearById[start+(uint)k] = new(start+(uint)k,names[i]+" "+pieces[k],k+2,0,2,"Lv. 1 · All classes",i==0);
             library.Metadata[id] = new($"7.{5-i/2}",(i%3) switch
             {
-                0 => [new("Crafting","Crafted")],
+                0 => [new("Crafting","Weaver · Lv. 60")],
                 1 => [new("Dungeon","Skyward Keep")],
                 _ => [new("Purchase","Harbor outfitter · 8,000 gil")]
             });
         }
+        settings.UseCollect = true;
+        f.SetSources(new(library.Metadata,"Illustrative sources · Offline preview"));
         library.Add(22,"Recipe","Weaver · Lv. 60");
         library.Add(22,"Gil","Outfitter · 800 gil base price");
         f.SelectCharacter(1);

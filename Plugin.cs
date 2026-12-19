@@ -149,6 +149,13 @@ internal sealed partial class Feature : IDisposable
         catch { metadataState = "Cache directory unavailable. Using game data."; }
     }
 
+    internal void SetSources(Collect value)
+    {
+        Library.Metadata = value.Entries;
+        metadataState = value.Message;
+        results = null;
+    }
+
     private void Update(IFramework sender)
     {
         if (disposed) return;
@@ -162,9 +169,7 @@ internal sealed partial class Feature : IDisposable
             cooldown = ms + 60_000;
             if (settings.UseCollect && done.IsCompletedSuccessfully)
             {
-                Library.Metadata = done.Result.Entries;
-                metadataState = done.Result.Message;
-                results = null;
+                SetSources(done.Result);
             }
             else if (settings.UseCollect) metadataState = "Sources unavailable. Using native data.";
         }
@@ -254,7 +259,7 @@ internal sealed partial class Feature : IDisposable
     }
     private void Refresh() => Volatile.Write(ref summary, Book == null ? "Waiting for character" :
         !Ready || !Closet.HasBags ? "Wardrobe unverified" :
-        $"{full}/{scores.Length} outfits confirmed\n{Book.Wish.Count} wanted · {Book.Looks.Count} plans");
+        $"{full}/{scores.Length} outfits confirmed\n{Book.Wish.Count} wanted · {Book.Looks.Count} {(Book.Looks.Count == 1 ? "plan" : "plans")}");
     public string Summary() => Volatile.Read(ref summary);
     public void SaveSoon()
     {

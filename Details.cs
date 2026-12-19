@@ -146,13 +146,19 @@ internal sealed partial class Feature
             box.Fill(0,0,c.Width,192,Panel,13,1,true);
             box.Fade(0x40464a,c.Width,112,.4f,true);
             box.Edge(0,0,c.Width,192,Rule,13);
-            DrawGameIcon(box,gear.Icon,17,60,79,ObsidianIcon.Picture);
+            DrawGameIcon(box,gear.Icon,17,60,79,ObsidianIcon.Bag,gear.Slot);
             var f = Closet.Status(gear.Id);
             box.Text(gear.Name,112,30,23,c.Width-249,Ink,true);
             box.Text(gear.Requirements,112,66,17,c.Width-249,Silver);
             box.Text($"{Gear.Labels[gear.Slot]}  ·  {gear.Dyes} dye channels  ·  {(gear.Armoire?"Armoire eligible":"No armoire")}  ·  #{gear.Id}",
                 112,103,18,c.Width-126,Silver);
-            box.Text($"{Short(f)}  ·  {f.Area}" + (f.State == Evidence.Remembered ? $"  ·  {f.At.LocalDateTime:g}" : ""),20,155,19,c.Width-174,Tint(f));
+            var evidence = f.State switch
+            {
+                Evidence.Owned => $"Owned  ·  {f.Area}",
+                Evidence.Remembered => $"Seen before  ·  {f.Area}  ·  {f.At.LocalDateTime:g}",
+                _ => f.Area
+            };
+            box.Text(evidence,20,155,19,c.Width-174,Tint(f));
             if (box.Button("try","Try on",box.Width-125,16,108,44,ObsidianIcon.Picture,Mint)) Try(gear);
             if (box.Button("plan","Plan piece",box.Width-144,132,127,43))
             {
@@ -179,7 +185,7 @@ internal sealed partial class Feature
                 var item = Library.GearById.GetValueOrDefault(id);
                 var f = Closet.Status(id);
                 if (j.SelectedPiece == id) b.Fill(12,mid-28,b.Width-24,56,Mint,6,.105f);
-                DrawGameIcon(b,item?.Icon??0,19,mid,44,ObsidianIcon.Picture);
+                DrawGameIcon(b,item?.Icon??0,19,mid,44,ObsidianIcon.Bag,item?.Slot??-1);
                 b.Text(item==null ? $"Item #{id}" : Gear.Labels[item.Slot],79,mid,17,92,Silver);
                 b.Text(item?.Name ?? "Unavailable",176,mid,20,b.Width-343,Ink,true);
                 b.Text(Short(f),b.Width-161,mid,17,109,Tint(f),align:1);

@@ -109,12 +109,20 @@ internal sealed partial class Feature
         SaveSoon();
     }
 
+    internal static (string Label, float Width) BrowseAction(float width, float measured)
+    {
+        // Reserve room for the icon, padding and rounding to a physical pixel.
+        float wanted = Math.Max(234, MathF.Ceiling(measured) + 68);
+        return wanted <= width * .40f ? ("Browse outfits", wanted) : ("Outfits", 163);
+    }
+
     private void Dashboard(ObsidianCanvas c, Journal j)
     {
         bool known = Closet.HasBags;
         string state = known ? $"{Closet.Live.Count} storage groups checked   ·   Only confirmed pieces count." : "Waiting for inventory. Previously seen items stay separate.";
-        Heading(c, "My wardrobe", state, 195);
-        if (c.Button("browse","Browse outfits",c.Width-191,8,191,46,ObsidianIcon.Search,Mint)) Browse();
+        var (label, button) = BrowseAction(c.Width, c.Measure("Browse outfits",23));
+        Heading(c, "My wardrobe", state, button+10);
+        if (c.Button("browse",label,c.Width-button,8,button,46,ObsidianIcon.Search,Mint)) Browse();
         Metric(c,108,0,"Complete",known ? $"{full} / {scores.Length:N0}" : "—");
         Metric(c,108,1,"One remaining",known ? lastPiece.ToString("N0") : "—",Gold);
         Metric(c,108,2,"Saved plans",j.Looks.Count.ToString(),Ink);
@@ -128,7 +136,7 @@ internal sealed partial class Feature
         {
             var b = Card(c,y,245,"Outfit focus",ObsidianIcon.Palette);
             var set = selected.Set;
-            DrawGameIcon(b,set.Icon,23,125,86,ObsidianIcon.Picture);
+            DrawGameIcon(b,set.Icon,23,125,86,ObsidianIcon.Palette);
             b.Text(set.Name,130,98,27,b.Width-154,Ink,true);
             b.Text(Source(set),130,141,18,b.Width-154,Silver);
             b.Meter(23,197,b.Width-308,selected.Fraction,Mint);
@@ -170,9 +178,9 @@ internal sealed partial class Feature
         change |= Choose(c,w*2+21,163,w,"sort",ref sort,Sort);
         c.Cursor(3,215);
         bool shop = j.ExcludeShop, limited = j.ExcludeLimited;
-        if (ImGui.Checkbox("Exclude premium",ref shop)) { j.ExcludeShop = shop; change = true; SaveSoon(); }
+        if (ImGui.Checkbox(c.Width<640 ? "No premium" : "Exclude premium",ref shop)) { j.ExcludeShop = shop; change = true; SaveSoon(); }
         c.Cursor(c.Width*.48f,215);
-        if (ImGui.Checkbox("Hide limited / unavailable",ref limited)) { j.ExcludeLimited = limited; change = true; SaveSoon(); }
+        if (ImGui.Checkbox(c.Width<640 ? "Hide limited" : "Hide limited / unavailable",ref limited)) { j.ExcludeLimited = limited; change = true; SaveSoon(); }
         if (change) { offset = 0; results = null; }
         if (results == null)
         {
@@ -207,7 +215,7 @@ internal sealed partial class Feature
             b.Fill(0,0,width,162,Panel,12,1,true);
             b.Fade(0x40464a,width,106,.38f,true);
             b.Edge(0,0,width,162,s.Open == 0 ? Mint : Rule,12);
-            DrawGameIcon(b,set.Icon,15,55,69,ObsidianIcon.Picture);
+            DrawGameIcon(b,set.Icon,15,55,69,ObsidianIcon.Palette);
             b.Text(set.Name,98,32,21,width-165,Ink,true);
             b.Text(Source(set),98,72,17,width-114,Silver);
             b.Meter(18,124,width-215,s.Fraction,Mint);
