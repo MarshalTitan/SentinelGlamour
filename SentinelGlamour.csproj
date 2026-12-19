@@ -1,0 +1,26 @@
+<Project Sdk="Dalamud.NET.Sdk/15.0.0">
+  <PropertyGroup>
+    <Version>0.1.0.0</Version>
+    <Author>MTitan</Author>
+    <Name>Sentinel Glamour</Name>
+    <Punchline>Build outfits and track missing pieces.</Punchline>
+    <Description>Browse ensembles, review ownership evidence and plan outfits. Use /sglamour to open Sentinel Glamour. Works independently of Sentinel Hub.</Description>
+    <RepoUrl>https://github.com/MarshalTitan/SentinelGlamour</RepoUrl>
+    <IconUrl>https://raw.githubusercontent.com/MarshalTitan/SentinelGlamour/main/assets/icon.png</IconUrl>
+    <Tags>sentinel;utility;glamour</Tags>
+    <SupportsProfiles>true</SupportsProfiles>
+    <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <RestorePackagesWithLockFile>true</RestorePackagesWithLockFile>
+    <Deterministic>true</Deterministic>
+    <PathMap>$(MSBuildProjectDirectory)=/_/$(MSBuildProjectName)</PathMap>
+  </PropertyGroup>
+  <ItemGroup>
+    <Compile Remove="tests/**/*.cs" />
+    <InternalsVisibleTo Include="Tests" />
+    <None Include="assets/icon.png" CopyToOutputDirectory="PreserveNewest" />
+    <PackageReference Include="MarshalTitan.SentinelCore" Version="[0.7.0.1]" />
+    <PackageReference Include="MarshalTitan.SentinelCore.UI" Version="[0.7.0.1]" />
+  </ItemGroup>
+</Project>
