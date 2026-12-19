@@ -1,0 +1,31 @@
+[
+  {
+    "Author": "MTitan",
+    "Name": "Sentinel Glamour",
+    "InternalName": "SentinelGlamour",
+    "AssemblyVersion": "0.1.0.0",
+    "Description": "Browse ensembles, review ownership evidence and plan outfits. Use /sglamour to open Sentinel Glamour. Works independently of Sentinel Hub.",
+    "ApplicableVersion": "any",
+    "RepoUrl": "https://github.com/MarshalTitan/SentinelGlamour",
+    "Tags": [
+      "sentinel",
+      "utility",
+      "glamour"
+    ],
+    "DalamudApiLevel": 15,
+    "LoadRequiredState": 0,
+    "LoadSync": false,
+    "CanUnloadAsync": false,
+    "LoadPriority": 0,
+    "IconUrl": "https://raw.githubusercontent.com/MarshalTitan/SentinelGlamour/main/assets/icon.png",
+    "Punchline": "Build outfits and track missing pieces.",
+    "AcceptsFeedback": true,
+    "TestingAssemblyVersion": "0.1.0.0",
+    "TestingDalamudApiLevel": 15,
+    "SupportsProfiles": true,
+    "DownloadLinkInstall": "https://github.com/MarshalTitan/SentinelGlamour/releases/download/v0.1.0.0/SentinelGlamour.zip",
+    "DownloadLinkUpdate": "https://github.com/MarshalTitan/SentinelGlamour/releases/download/v0.1.0.0/SentinelGlamour.zip",
+    "DownloadLinkTesting": "https://github.com/MarshalTitan/SentinelGlamour/releases/download/v0.1.0.0/SentinelGlamour.zip",
+    "LastUpdate": 1797723615
+  }
+]
