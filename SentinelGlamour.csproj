@@ -1,10 +1,10 @@
 <Project Sdk="Dalamud.NET.Sdk/15.0.0">
   <PropertyGroup>
-    <Version>0.1.0.1</Version>
+    <Version>0.1.0.2</Version>
     <Author>MTitan</Author>
     <Name>Sentinel Glamour</Name>
     <Punchline>Build outfits and track missing pieces.</Punchline>
-    <Description>Browse ensembles, review ownership evidence and plan outfits. Use /sglamour to open Sentinel Glamour. Works independently of Sentinel Hub.</Description>
+    <Description>Use /sglamour collect to scan the Glamour Dresser and Armoire, compare progress with a public FFXIV Collect character and prepare additions for review on the website. Browse outfits, track missing gear and plan looks independently of Sentinel Hub.</Description>
     <RepoUrl>https://github.com/MarshalTitan/SentinelGlamour</RepoUrl>
     <IconUrl>https://raw.githubusercontent.com/MarshalTitan/SentinelGlamour/main/assets/icon.png</IconUrl>
     <Tags>sentinel;utility;glamour</Tags>

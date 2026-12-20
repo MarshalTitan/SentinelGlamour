@@ -4,7 +4,7 @@
     "Name": "Sentinel Glamour",
     "InternalName": "SentinelGlamour",
     "AssemblyVersion": "0.1.0.1",
-    "Description": "Browse ensembles, review ownership evidence and plan outfits. Use /sglamour to open Sentinel Glamour. Works independently of Sentinel Hub.",
+    "Description": "Use /sglamour collect to scan the Glamour Dresser and Armoire, compare progress with a public FFXIV Collect character and prepare additions for review on the website. Browse outfits, track missing gear and plan looks independently of Sentinel Hub.",
     "ApplicableVersion": "any",
     "RepoUrl": "https://github.com/MarshalTitan/SentinelGlamour",
     "Tags": [

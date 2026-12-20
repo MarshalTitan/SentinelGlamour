@@ -2,6 +2,7 @@ namespace SentinelGlamour;
 
 public sealed class Journal
 {
+    public CompletionLog Completion { get; set; } = new();
     public HashSet<uint> Favourites { get; set; } = [];
     public HashSet<uint> Wish { get; set; } = [];
     public List<Look> Looks { get; set; } = [];
@@ -117,18 +118,23 @@ internal sealed record Extra(string Patch, Lead[] Leads)
 }
 internal sealed record Score(Outfit Set, int Owned, int Seen)
 {
+    public int Additional { get; init; }
+    public string Credit { get; init; } = "";
+    public int Checked => Math.Min(Total,Owned+Additional);
     public int Total => Set.Pieces.Length;
-    public int Open => Total - Owned;
-    public float Fraction => Total == 0 ? 0 : (float)Owned / Total;
+    public int Open => Total - Checked;
+    public float Fraction => Total == 0 ? 0 : (float)Checked / Total;
     public bool Matches(int progress, Journal j, bool scanned) => progress switch
     {
         1 => Open == 0,
         2 => scanned && Open > 0,
-        3 => scanned && Owned == 0 && Seen == 0,
+        3 => scanned && Checked == 0 && Seen == 0,
         4 => scanned && Open == 1 && Seen == 0,
         5 => j.Favourites.Contains(Set.Id),
         6 => j.Wish.Contains(Set.Id),
         7 => Seen > 0,
+        8 => j.Completion.SiteSets.Contains(Set.Id),
+        9 => Open==0 && !j.Completion.SiteSets.Contains(Set.Id),
         _ => true
     };
 }
@@ -139,6 +145,7 @@ internal sealed partial class Catalog
     internal readonly Dictionary<uint,Outfit> Sets = [];
     internal readonly Dictionary<uint,List<Lead>> Sources = [];
     internal readonly Dictionary<uint,uint> Cabinet = [];
+    internal readonly Dictionary<uint,uint> CollectCabinet = [];
     internal readonly Dictionary<byte,string> Dyes = new() { [0] = "Undyed" };
     internal Dictionary<uint,Extra> Metadata = [];
     internal IEnumerable<Lead> Leads(uint item) => Sources.TryGetValue(item, out var list) ? list : [];
@@ -149,19 +156,23 @@ internal sealed partial class Catalog
         Lead entry = new(type, text);
         if (!list.Contains(entry)) list.Add(entry);
     }
-    internal Score[] Rank(Wardrobe storage)
+    internal Score[] Rank(Wardrobe storage, CompletionLog? log=null)
     {
         var entries = new List<Score>(Sets.Count);
         foreach (var set in Sets.Values)
         {
-            int owned = 0, seen = 0;
+            int owned = 0, seen = 0, added = 0;
             foreach (var piece in set.Pieces)
             {
-                if (!storage.Index.TryGetValue(piece,out var status)) continue;
+                var status=storage.Status(piece);
                 if (status.State == Evidence.Owned) ++owned;
-                if (status.State == Evidence.Remembered) ++seen;
+                else if (log?.HasPiece(this,piece)==true) ++added;
+                else if (status.State == Evidence.Remembered) ++seen;
             }
-            if (set.Pieces.Length != 0) entries.Add(new(set,owned,seen));
+            if (set.Pieces.Length==0) continue;
+            string credit=log?.Credit(set.Id)??"";
+            if (credit.Length>0) added=set.Pieces.Length-owned;
+            entries.Add(new(set,owned,seen) { Additional=added, Credit=credit });
         }
         entries.Sort(static (a,b) => b.Set.Id.CompareTo(a.Set.Id));
         return entries.ToArray();

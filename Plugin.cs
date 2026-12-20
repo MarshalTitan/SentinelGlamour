@@ -119,8 +119,14 @@ internal sealed partial class Feature : IDisposable
     {
         if (id == character) return;
         Flush();
+        ResetCollection();
         character = id;
         Book = id == 0 ? null : settings.Open(id);
+        if (Book!=null)
+        {
+            Book.Completion??=new();
+            profileId=Book.Completion.Lodestone;
+        }
         Closet = new();
         if (Book != null) Closet.Apply(Book, [], out _, true);
         storage.Clear();
@@ -213,16 +219,36 @@ internal sealed partial class Feature : IDisposable
             }
         }
         if (!Ready) return;
+        UpdateCollection(ms,Book);
+        if (ms>=checkAt)
+        {
+            checkAt=ms+250;
+            int loaded;
+            try { loaded=Storage.Loaded(); }
+            catch { loaded=0; }
+            if (loaded!=storageMask)
+            {
+                storageMask=loaded;
+                sampleAt=0;
+                dirty=true;
+                confirmAt=ms+650;
+            }
+        }
+        if (confirmAt!=0 && ms>=confirmAt) { sampleAt=0; confirmAt=0; dirty=true; }
         bool bell = condition?[ConditionFlag.OccupiedSummoningBell] == true;
         if (bell != atBell) { dirty = true; atBell = bell; storage.Clear(); }
-        var interval = atBell ? 1400 : ms < lastVisible + 2000 || Book.Overlay ? 3500 : 15000;
+        var interval = ms<fastUntil && !check.Ready ? 600 : atBell ? 1400 : ms < lastVisible + 2000 || Book.Overlay ? 3500 : 15000;
         if (ms < sampleAt + (dirty ? 900 : interval)) return;
         dirty = false;
         sampleAt = ms;
         Dictionary<string,Snapshot> sample;
         try { sample = storage.Sample(Library, atBell, DateTimeOffset.UtcNow); }
         catch { sample = []; }
-        if (Closet.Apply(Book, sample, out var persist)) Index();
+        check.Observe(sample);
+        bool changed=Closet.Apply(Book, sample, out var persist);
+        if (Book.Remember && changed && Book.Completion.Record(Library, Closet, check.Pieces))
+            persist=true;
+        if (changed) Index();
         if (persist) SaveSoon();
     }
 
@@ -243,13 +269,13 @@ internal sealed partial class Feature : IDisposable
         settings.Page = args.ToLowerInvariant() switch
         {
             "overview" => 0, "outfits" => 1, "details" => 2, "planner" => 3, "storage" => 4,
-            "plugins" => 5, "sources" => 6, _ => settings.Page
+            "plugins" => 5, "sources" => 6, "collect" => 7, "sync" => 7, _ => settings.Page
         };
         return false;
     }
     internal void Index()
     {
-        scores = Ready ? Library.Rank(Closet) : [];
+        scores = Ready ? Library.Rank(Closet,Book?.Completion) : [];
         full = scores.Count(s => s.Open == 0);
         lastPiece = scores.Count(s => s.Open == 1 && s.Seen == 0);
         RebuildFocus();
@@ -259,7 +285,7 @@ internal sealed partial class Feature : IDisposable
     }
     private void Refresh() => Volatile.Write(ref summary, Book == null ? "Waiting for character" :
         !Ready || !Closet.HasBags ? "Wardrobe unverified" :
-        $"{full}/{scores.Length} outfits confirmed\n{Book.Wish.Count} wanted · {Book.Looks.Count} {(Book.Looks.Count == 1 ? "plan" : "plans")}");
+        $"{full}/{scores.Length} outfits complete · {scores.Count(s=>s.Owned==s.Total)} confirmed now\n{Book.Wish.Count} wanted · {Book.Looks.Count} {(Book.Looks.Count == 1 ? "plan" : "plans")}");
     public string Summary() => Volatile.Read(ref summary);
     public void SaveSoon()
     {
@@ -284,6 +310,7 @@ internal sealed partial class Feature : IDisposable
     {
         if (disposed) return;
         disposed = true;
+        ResetCollection();
         if (framework != null) framework.Update -= Update;
         if (client != null) client.Logout -= Logout;
         if (inventory != null) inventory.InventoryChangedRaw -= Dirty;
@@ -312,7 +339,7 @@ internal sealed partial class Feature : IDisposable
         ImGui.PushID(character.GetHashCode());
         try
         {
-            if (!Ready && page < 4)
+            if (!Ready && (page < 4 || page==7))
             {
                 Heading(c, failed ? "Catalog unavailable" : "Indexing game data", failed ? "Check your game version and try loading the wardrobe again." :
                     $"Stage {stage+1} of 7   ·   {Library.Sets.Count:N0} outfits   ·   {Library.GearById.Count:N0} items");

@@ -11,9 +11,9 @@ internal sealed partial class Feature
         new(0,"Wardrobe",ObsidianIcon.Grid), new(1,"Outfits",ObsidianIcon.Layers),
         new(2,"Details",ObsidianIcon.Search), new(3,"Planner",ObsidianIcon.Palette),
         new(4,"Storage",ObsidianIcon.Bag), new(5,"Plugins",ObsidianIcon.Plug,true),
-        new(6,"Sources",ObsidianIcon.Book)
+        new(6,"Sources",ObsidianIcon.Book), new(7,"FFXIV Collect",ObsidianIcon.BagCheck)
     ];
-    private static readonly string[] Progress = ["All outfits", "Complete", "Incomplete", "Entirely missing", "One remaining", "Favorites", "Wishlist", "Previously seen"];
+    private static readonly string[] Progress = ["All outfits", "Complete", "Incomplete", "Entirely missing", "One remaining", "Favorites", "Wishlist", "Previously seen", "On FFXIV Collect", "Complete here only"];
     private static readonly string[] Kinds = ["All sources", "Craftable", "Dungeon and raid", "PvP", "Vendor", "Seasonal", "Online Store", "Armoire", "Marked unavailable"];
     private static readonly string[] Sort = ["Newest", "Name", "Most complete", "Least complete"];
     private string query = "", search = "", lookName = "";
@@ -74,6 +74,7 @@ internal sealed partial class Feature
             case 4: Stores(c,j); break;
             case 5: Companions(c); break;
             case 6: Data(c,j); break;
+            case 7: CollectionPage(c,j); break;
             default: Dashboard(c,j); break;
         }
     }
@@ -119,7 +120,7 @@ internal sealed partial class Feature
     private void Dashboard(ObsidianCanvas c, Journal j)
     {
         bool known = Closet.HasBags;
-        string state = known ? $"{Closet.Live.Count} storage groups checked   ·   Only confirmed pieces count." : "Waiting for inventory. Previously seen items stay separate.";
+        string state = known ? $"{Closet.Live.Count} storage groups checked   ·   Collection history includes saved checks." : "Waiting for inventory. Previously seen items stay separate.";
         var (label, button) = BrowseAction(c.Width, c.Measure("Browse outfits",23));
         Heading(c, "My wardrobe", state, button+10);
         if (c.Button("browse",label,c.Width-button,8,button,46,ObsidianIcon.Search,Mint)) Browse();
@@ -132,6 +133,9 @@ internal sealed partial class Feature
 
         var selected = focus;
         float y = 232;
+        if (c.Button("scan",check.Ready?"Storage checked · FFXIV Collect":"Scan dresser and Armoire",0,y,c.Width,44,ObsidianIcon.BagCheck,Mint))
+        { settings.Page=7; StartScan(); }
+        y+=60;
         if (selected != null)
         {
             var b = Card(c,y,245,"Outfit focus",ObsidianIcon.Palette);
@@ -140,7 +144,7 @@ internal sealed partial class Feature
             b.Text(set.Name,130,98,27,b.Width-154,Ink,true);
             b.Text(Source(set),130,141,18,b.Width-154,Silver);
             b.Meter(23,197,b.Width-308,selected.Fraction,Mint);
-            b.Text(known ? $"{selected.Owned}/{selected.Total}   ·   {selected.Fraction:P0}" : "Unverified",b.Width-271,197,19,133,Mint);
+            b.Text(known ? $"{selected.Checked}/{selected.Total}   ·   {selected.Fraction:P0}" : "Unverified",b.Width-271,197,19,133,Mint);
             if (b.Button("focus","Details",b.Width-128,174,110,45,ObsidianIcon.Right,Mint)) SelectSet(set);
             y += 263;
         }
@@ -153,7 +157,7 @@ internal sealed partial class Feature
             DrawGameIcon(section,entry.Set.Icon,20,mid,42,ObsidianIcon.Layers);
             section.Text(entry.Set.Name,79,mid,21,c.Width*.54f-96,Ink,true);
             section.Meter(c.Width*.54f,mid,c.Width*.46f-143,entry.Fraction,Mint);
-            section.Text(known ? $"{entry.Owned}/{entry.Total}" : "—",c.Width-127,mid,20,63,Mint,align:1);
+            section.Text(known ? $"{entry.Checked}/{entry.Total}" : "—",c.Width-127,mid,20,63,Mint,align:1);
             section.Icon(ObsidianIcon.Right,c.Width-34,mid,22);
             if (section.Hit($"saved{i}",11,mid-29,c.Width-22,58)) SelectSet(entry.Set);
         }
@@ -195,7 +199,7 @@ internal sealed partial class Feature
             }).ToArray();
         }
         var matches = results;
-        c.Text($"{matches.Length:N0} outfits   ·   Missing means absent from checked storage.",3,274,18,c.Width-6,Silver);
+        c.Text($"{matches.Length:N0} outfits   ·   Details shows current ownership separately.",3,274,18,c.Width-6,Silver);
         float y = 304;
         int columns = c.Width >= 890 ? 2 : 1, count = columns*4;
         float width = (c.Width-(columns-1)*14)/columns;
@@ -217,9 +221,9 @@ internal sealed partial class Feature
             b.Edge(0,0,width,162,s.Open == 0 ? Mint : Rule,12);
             DrawGameIcon(b,set.Icon,15,55,69,ObsidianIcon.Palette);
             b.Text(set.Name,98,32,21,width-165,Ink,true);
-            b.Text(Source(set),98,72,17,width-114,Silver);
+            b.Text(s.Credit.Length>0 ? s.Credit+"  ·  "+Source(set) : Source(set),98,72,17,width-114,Silver);
             b.Meter(18,124,width-215,s.Fraction,Mint);
-            b.Text(Closet.HasBags ? $"{s.Owned}/{s.Total}  ·  {s.Fraction:P0}" : "Unverified",width-182,123,18,118,Mint,align:1);
+            b.Text(Closet.HasBags ? $"{s.Checked}/{s.Total}  ·  {s.Fraction:P0}" : "Unverified",width-182,123,18,118,Mint,align:1);
             if (b.Hit($"set{set.Id}",0,0,width-63,162)) SelectSet(set);
             b.Icon(ObsidianIcon.Star,width-33,31,29,fav ? Gold : Silver);
             b.Icon(wish ? ObsidianIcon.BagCheck : ObsidianIcon.Plus,width-33,123,29,wish ? Mint : Silver);

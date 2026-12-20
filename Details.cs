@@ -118,7 +118,7 @@ internal sealed partial class Feature
         var info = set == null ? null : Library.Metadata.GetValueOrDefault(set.Id);
         string subtitle = set == null ? "Individual item" :
             (info?.Patch is { Length:>0 } patch ? $"Patch {patch}  ·  {info.Era}   ·   " : "") +
-            (Closet.HasBags ? $"{selected!.Owned}/{selected.Total} owned ({selected.Fraction:P0})   ·   {selected.Seen} previously seen" : "Inventory unverified");
+            (Closet.HasBags ? $"{selected!.Owned}/{selected.Total} owned now   ·   {selected.Checked}/{selected.Total} checked" : "Inventory unverified");
         Heading(c,set?.Name ?? gear!.Name,subtitle,136);
         if (c.Button("back","Outfits",c.Width-126,8,122,45)) settings.Page = 1;
         float y = 108;
@@ -139,6 +139,20 @@ internal sealed partial class Feature
                 else { BeginPlan(j); settings.Page = 3; Changed(); }
             }
             y+=60;
+            bool manual=j.Completion.MarkedSets.Contains(set.Id);
+            bool online=j.Completion.SiteSets.Contains(set.Id);
+            string label=selected!.Open>0 ? "Incomplete" : selected.Credit.Length==0 ? "Complete" : "Complete · "+selected.Credit;
+            if (online && selected.Credit!="FFXIV Collect") label+=" · FFXIV Collect";
+            c.Text(label,5,y+20,18,c.Width-205,selected.Open==0?Mint:Silver);
+            bool canMark=!online && !j.Completion.ScannedSets.Contains(set.Id) && selected.Owned<selected.Total;
+            if ((manual || canMark) && c.Button("checkset",manual?"Undo check":"Mark complete",c.Width-187,y,184,41,
+                hint:"Track completion for export. Your current inventory stays separate."))
+            {
+                Journal.Toggle(j.Completion.MarkedSets,set.Id);
+                proposal=preview="";
+                Index(); SaveSoon();
+            }
+            y+=55;
         }
         if (gear != null)
         {
@@ -158,6 +172,7 @@ internal sealed partial class Feature
                 Evidence.Remembered => $"Seen before  ·  {f.Area}  ·  {f.At.LocalDateTime:g}",
                 _ => f.Area
             };
+            if (j.Completion.HasPiece(Library,gear.Id)) evidence+=" · Armoire checked";
             box.Text(evidence,20,155,19,c.Width-174,Tint(f));
             if (box.Button("try","Try on",box.Width-125,16,108,44,ObsidianIcon.Picture,Mint)) Try(gear);
             if (box.Button("plan","Plan piece",box.Width-144,132,127,43))

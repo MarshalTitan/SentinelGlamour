@@ -168,8 +168,10 @@ internal sealed partial class Feature
         if (Switch(prefs,94,"Remember previous storage",j.Remember))
         {
             j.Remember=!j.Remember;
-            if (!j.Remember) j.Memory.Clear();
+            if (!j.Remember) { j.Memory.Clear(); j.Completion.ClearScans(); check.Reset(); }
             Closet.Apply(j,new(Closet.Live),out _,true);
+            if (j.Remember) j.Completion.Record(Library,Closet,check.Pieces);
+            proposal=preview="";
             Index(); Changed();
         }
         if (Switch(prefs,145,"Show selected outfit",j.Overlay))
@@ -193,7 +195,7 @@ internal sealed partial class Feature
         card.Text("Optional outfit sources and patch data for non-commercial use.",18,96,20,c.Width-36);
         card.Text("Downloads the public outfit list. No player data is submitted.",18,138,18,c.Width-36,Silver);
         card.Text("The service sees your IP address. Local cache lasts seven days.",18,176,18,c.Width-36,Silver);
-        if (Switch(card,226,"Use FFXIV Collect",settings.UseCollect))
+        if (Switch(card,226,"Use public source descriptions",settings.UseCollect))
         {
             settings.UseCollect=!settings.UseCollect;
             if (settings.UseCollect) { cooldown=0; LoadSources(false); }
@@ -217,6 +219,7 @@ internal sealed partial class Feature
         help.Text("Some source filters need FFXIV Collect. Unknowns stay visible.",18,139,18,c.Width-36,Silver);
         help.Text("Limited hides event and ranked-only outfits plus your manual marks.",18,182,18,c.Width-36,Silver);
         help.Text("Check current event dates and shop unlocks in the game.",18,225,18,c.Width-36,Silver);
-        End(c,923);
+        if (c.Button("collection","Link character and sync progress",0,921,c.Width,46,ObsidianIcon.BagCheck,Mint)) settings.Page=7;
+        End(c,984);
     }
 }

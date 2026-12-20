@@ -3,6 +3,8 @@ using Newtonsoft.Json;
 using SentinelGlamour;
 
 int count=0;
+CollectProfileTests.Run();
+CompletionTests.Run();
 void Check(bool ok, string message)
 {
     if (!ok) throw new InvalidOperationException(message);

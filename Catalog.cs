@@ -35,6 +35,8 @@ internal sealed partial class Catalog
         foreach (var row in data.GetExcelSheet<Cabinet>())
         {
             if (row.Item.RowId > 0) Cabinet[row.Item.RowId] = row.RowId;
+            // Collect numbers the displayable Cabinet rows starting at one.
+            if (row.Order != 0 && row.Item.RowId > 0) CollectCabinet[row.Item.RowId] = row.RowId + 1;
             yield return 0;
         }
         var items = data.GetExcelSheet<Item>();

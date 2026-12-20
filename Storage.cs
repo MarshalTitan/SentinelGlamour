@@ -16,6 +16,13 @@ internal sealed unsafe class Storage
     private ulong watching;
     private long readyAt;
     internal void Clear() => watching = 0;
+    internal static unsafe int Loaded()
+    {
+        var ui = UIState.Instance();
+        var box = MirageManager.Instance();
+        return (box!=null && box->PrismBoxLoaded ? 1 : 0) |
+               (ui!=null && ui->Cabinet.IsCabinetLoaded() ? 2 : 0);
+    }
     internal static uint Base(uint id) => id >= 2_000_000 ? 0 : id >= 1_000_000 ? id - 1_000_000 : id >= 500_000 ? id - 500_000 : id;
 
     private static Snapshot? Read(InventoryManager* manager, ReadOnlySpan<InventoryType> types, DateTimeOffset at,
