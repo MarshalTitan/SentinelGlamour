@@ -3,7 +3,7 @@
     "Author": "MTitan",
     "Name": "Sentinel Glamour",
     "InternalName": "SentinelGlamour",
-    "AssemblyVersion": "0.1.0.1",
+    "AssemblyVersion": "0.1.0.2",
     "Description": "Use /sglamour collect to scan the Glamour Dresser and Armoire, compare progress with a public FFXIV Collect character and prepare additions for review on the website. Browse outfits, track missing gear and plan looks independently of Sentinel Hub.",
     "ApplicableVersion": "any",
     "RepoUrl": "https://github.com/MarshalTitan/SentinelGlamour",
@@ -20,12 +20,12 @@
     "IconUrl": "https://raw.githubusercontent.com/MarshalTitan/SentinelGlamour/main/assets/icon.png",
     "Punchline": "Build outfits and track missing pieces.",
     "AcceptsFeedback": true,
-    "TestingAssemblyVersion": "0.1.0.1",
+    "TestingAssemblyVersion": "0.1.0.2",
     "TestingDalamudApiLevel": 15,
     "SupportsProfiles": true,
-    "DownloadLinkInstall": "https://github.com/MarshalTitan/SentinelGlamour/releases/download/v0.1.0.1/SentinelGlamour.zip",
-    "DownloadLinkUpdate": "https://github.com/MarshalTitan/SentinelGlamour/releases/download/v0.1.0.1/SentinelGlamour.zip",
-    "DownloadLinkTesting": "https://github.com/MarshalTitan/SentinelGlamour/releases/download/v0.1.0.1/SentinelGlamour.zip",
-    "LastUpdate": 1797724036
+    "DownloadLinkInstall": "https://github.com/MarshalTitan/SentinelGlamour/releases/download/v0.1.0.2/SentinelGlamour.zip",
+    "DownloadLinkUpdate": "https://github.com/MarshalTitan/SentinelGlamour/releases/download/v0.1.0.2/SentinelGlamour.zip",
+    "DownloadLinkTesting": "https://github.com/MarshalTitan/SentinelGlamour/releases/download/v0.1.0.2/SentinelGlamour.zip",
+    "LastUpdate": 1797801563
   }
 ]
