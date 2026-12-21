@@ -1,6 +1,5 @@
 using System.Numerics;
 using Dalamud.Bindings.ImGui;
-using Dalamud.Interface.Textures;
 using SentinelCore.UI;
 using static SentinelCore.UI.Obsidian;
 
@@ -8,29 +7,15 @@ namespace SentinelGlamour;
 
 internal sealed partial class Feature
 {
-    private readonly Dictionary<uint, ISharedImmediateTexture?> icons = [];
     private void DrawGameIcon(ObsidianCanvas c, uint icon, float left, float mid, float size, ObsidianIcon fallback, int slot = -1)
     {
-        if (icon != 0 && textures != null)
+        if (icon != 0 && gameIcons != null)
         {
-            try
-            {
-                if (!icons.TryGetValue(icon, out var source))
-                {
-                    if (icons.Count >= 96) icons.Clear();
-                    textures.TryGetFromGameIcon(icon, out source);
-                    icons[icon] = source;
-                }
-                if (source != null && source.TryGetWrap(out var wrap, out _) && wrap != null)
-                {
-                    c.Draw.AddImageRounded(wrap.Handle, c.Point(left, mid - size / 2), c.Point(left + size, mid + size / 2),
-                        Vector2.Zero, Vector2.One, uint.MaxValue, 6 * c.Scale);
-                    return;
-                }
-            }
-            catch { /* Keep missing icons local to the item. */ }
+            c.Cursor(left, mid - size / 2);
+            gameIcons.Draw(GameIconKind.Raw, icon, new Vector2(size * c.Scale));
+            return;
         }
-        // A category symbol remains visible while native textures are loading or unavailable.
+        // Keep the original per-slot artwork for gear without an icon.
         c.Fill(left, mid - size / 2, size, size, Mint, 8, .065f);
         c.Edge(left, mid - size / 2, size, size, Rule, 8);
         var tile = new ObsidianCanvas(c.Point(left, mid - size/2), c.Scale*size/40, 40, 40);

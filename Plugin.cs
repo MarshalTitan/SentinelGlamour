@@ -55,7 +55,8 @@ internal sealed partial class Feature : IDisposable
     private readonly ICondition? condition;
     private readonly IDataManager? data;
     private readonly IDalamudPluginInterface? pi;
-    private readonly ITextureProvider? textures;
+    private readonly GameIcons? gameIcons;
+    private CollectionProgress progressCounts;
     private readonly ICommandManager? commands;
     private readonly Stack<Action> disconnect = new();
     private readonly Storage storage = new();
@@ -89,7 +90,7 @@ internal sealed partial class Feature : IDisposable
         this.inventory = inventory;
         this.pi = pi;
         this.data = data;
-        this.textures = textures;
+        if (data != null && textures != null) gameIcons = new(textures, data);
         this.commands = commands;
         builder = data == null ? null : Library.Build(data);
         if (client != null) client.Logout += Logout;
@@ -277,6 +278,7 @@ internal sealed partial class Feature : IDisposable
     {
         scores = Ready ? Library.Rank(Closet,Book?.Completion) : [];
         full = scores.Count(s => s.Open == 0);
+        progressCounts = Ready && Book != null ? CollectionProgress.Read(Library, Closet, Book.Completion) : default;
         lastPiece = scores.Count(s => s.Open == 1 && s.Seen == 0);
         RebuildFocus();
         results = null;
@@ -285,7 +287,9 @@ internal sealed partial class Feature : IDisposable
     }
     private void Refresh() => Volatile.Write(ref summary, Book == null ? "Waiting for character" :
         !Ready || !Closet.HasBags ? "Wardrobe unverified" :
-        $"{full}/{scores.Length} outfits complete · {scores.Count(s=>s.Owned==s.Total)} confirmed now\n{Book.Wish.Count} wanted · {Book.Looks.Count} {(Book.Looks.Count == 1 ? "plan" : "plans")}");
+        $"{full}/{scores.Length} outfits · {progressCounts.Collected}/{progressCounts.Total} unique pieces\n" +
+        $"{progressCounts.Missing} missing in checked storage · {progressCounts.Seen} seen before · " +
+        $"{Book.Wish.Count} wanted · {Book.Looks.Count} {(Book.Looks.Count == 1 ? "plan" : "plans")}");
     public string Summary() => Volatile.Read(ref summary);
     public void SaveSoon()
     {

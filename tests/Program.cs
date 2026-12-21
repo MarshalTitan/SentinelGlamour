@@ -19,6 +19,28 @@ var s = new Settings();
 Check(s.Theme==2 && !s.UseCollect,"Obsidian and local-only by default");
 using var f = Demo.Create(s);
 Check(f.Summary().EndsWith("2 wanted · 1 plan") && f.Summary().Length <= 160, "Hub reports a single plan in the singular");
+Check(f.Summary().Contains("25/40 unique pieces") && f.Summary().Contains("13 missing in checked storage · 2 seen before") &&
+    !f.Summary().Contains("Market day") && f.Summary().Split('\n').Length == 2, "Hub separates live collection, prior sightings and checked gaps");
+{
+    var demo = new Catalog();
+    demo.Sets[11] = new(11, "One", 0, [1, 1, 2, 3, 0]);
+    demo.Sets[12] = new(12, "Two", 0, [3, 4, 5]);
+    demo.GearById[6] = new(6, "Cabinet only", 1, 0);
+    demo.CollectCabinet[3] = 103;
+    demo.CollectCabinet[6] = 106;
+    var book = new Journal();
+    var storage = new Wardrobe();
+    Check(CollectionProgress.Read(demo, storage, book.Completion) == default, "No missing counts until bags load");
+    var now = DateTimeOffset.UtcNow;
+    storage.Apply(book, new() { ["Inventory"] = new(now, [1, 8]) }, out _);
+    book.Completion.MarkedSets.Add(11);
+    book.Completion.SiteCabinet.UnionWith([103, 106, 999]);
+    Check(CollectionProgress.Read(demo, storage, book.Completion) == new CollectionProgress(6, 4, 0, 2) &&
+        storage.Status(3).State == Evidence.Absent, "Shared slots and Armoire rows deduplicate while imported checks never become live ownership");
+    book.Completion.Unlink();
+    Check(CollectionProgress.Read(demo, storage, book.Completion).Missing == 3,
+        "Unlink drops imported-only piece credit");
+}
 var j = f.Book!;
 var w = f.Closet;
 var l = f.Library;

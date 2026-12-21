@@ -202,3 +202,33 @@ internal sealed partial class Catalog
         };
     }
 }
+
+// Build once per wardrobe/collection revision, never during IPC reads.
+// A piece can appear in several outfits and in the Armoire. A checked
+// outfit grants collection progress, not live ownership of every piece.
+internal readonly record struct CollectionProgress(int Total, int Collected, int Seen, int Missing)
+{
+    internal static CollectionProgress Read(Catalog catalog, Wardrobe wardrobe, CompletionLog log)
+    {
+        if (!wardrobe.HasBags) return default;
+        var pieces = new HashSet<uint>();
+        var credited = new HashSet<uint>();
+        foreach (var set in catalog.Sets.Values)
+        {
+            pieces.UnionWith(set.Pieces);
+            if (log.Credit(set.Id).Length > 0) credited.UnionWith(set.Pieces);
+        }
+        foreach (var id in catalog.CollectCabinet.Keys)
+            if (catalog.GearById.ContainsKey(id)) pieces.Add(id);
+        int seen = 0, missing = 0;
+        foreach (var item in pieces)
+        {
+            if (credited.Contains(item)) continue;
+            var evidence = wardrobe.Status(item).State;
+            if (evidence == Evidence.Owned || log.HasPiece(catalog, item)) credited.Add(item);
+            else if (evidence == Evidence.Remembered) ++seen;
+            else if (evidence == Evidence.Absent) ++missing;
+        }
+        return new(pieces.Count, credited.Count, seen, missing);
+    }
+}

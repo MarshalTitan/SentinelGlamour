@@ -2,6 +2,8 @@
 
 Browse outfit sets on the current character, check individual pieces against available storage, preview gear and save combinations. Install **Sentinel Glamour** from the [Sentinel catalog](https://raw.githubusercontent.com/MarshalTitan/Sentinel/main/repo.json) in Dalamud. It works without Hub or any external service.
 
+The Hub card shows completed outfits and unique collection pieces across outfits and displayable Armoire gear. Each item counts once. Collection progress includes current ownership, saved completion, manual checkmarks and linked profile credit. **Missing in checked storage** excludes earlier sightings and does not imply that a closed retainer is empty. Without loaded bags the card shows **Wardrobe unverified**. Only totals appear on the card.
+
 ## Find a missing piece
 
 1. Open `/sglamour`. **Wardrobe** shows confirmed totals and the selected outfit. Choose **Browse outfits** or use `/sglamour outfits`.
