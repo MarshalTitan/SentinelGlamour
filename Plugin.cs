@@ -287,7 +287,7 @@ internal sealed partial class Feature : IDisposable
     }
     private void Refresh() => Volatile.Write(ref summary, Book == null ? "Waiting for character" :
         !Ready || !Closet.HasBags ? "Wardrobe unverified" :
-        $"{full}/{scores.Length} outfits · {progressCounts.Collected}/{progressCounts.Total} unique pieces\n" +
+        $"{full}/{scores.Length} outfits · {scores.Count(s=>s.Owned==s.Total)} confirmed now · {progressCounts.Collected}/{progressCounts.Total} unique pieces\n" +
         $"{progressCounts.Missing} missing in checked storage · {progressCounts.Seen} seen before · " +
         $"{Book.Wish.Count} wanted · {Book.Looks.Count} {(Book.Looks.Count == 1 ? "plan" : "plans")}");
     public string Summary() => Volatile.Read(ref summary);
