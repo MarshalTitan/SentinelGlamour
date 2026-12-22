@@ -51,17 +51,18 @@ internal sealed partial class Catalog
             JobRules(group);
             yield return 1;
         }
-        foreach(var x in data.GetExcelSheet<StainTransient>())
+        foreach(var x in data.GetExcelSheet<Stain>())
         {
             if (x.RowId is >0 and <=255)
             {
                 foreach(var example in x.Item)
-                    if (example.RowId>0 && items.TryGetRow(example.RowId,out var dye) && !dye.IsUntradable)
+                    if (example.RowId>0 && items.GetRowOrDefault(example.RowId) is { IsUntradable:false })
                     { DyeItems[(byte)x.RowId]=example.RowId;break; }
             }
             yield return 1;
         }
         var dyeRows=DyeItems.Values.ToHashSet();
+        DyeRowIds=dyeRows;
         var slots = data.GetExcelSheet<EquipSlotCategory>().ToDictionary(s => s.RowId, Slot);
         var jobs = data.GetExcelSheet<ClassJobCategory>().ToDictionary(s => s.RowId, s => s.Name.ExtractText());
         var races = data.GetExcelSheet<EquipRaceCategory>().ToDictionary(s => s.RowId, Race);

@@ -147,9 +147,10 @@ internal sealed partial class Feature
             {Journal.Toggle(j.FavouritePieces,chosen.Id);results=null;Changed();}
             y+=56;
         }
-        if (equipment.Length == 0) { c.Text("No matching equipment in this slot.",8,y+23,20,c.Width-16,Silver); y+=57; }
-        choiceOffset = Math.Clamp(choiceOffset,0,Math.Max(0,(equipment.Length-1)/5*5));
-        foreach (var row in equipment.Skip(choiceOffset).Take(5))
+        var displayed=equipment;
+        if (displayed.Length == 0) { c.Text("No matching equipment in this slot.",8,y+23,20,c.Width-16,Silver); y+=57; }
+        choiceOffset = Math.Clamp(choiceOffset,0,Math.Max(0,(displayed.Length-1)/5*5));
+        foreach (var row in displayed.Skip(choiceOffset).Take(5))
         {
             var status = Closet.Status(row.Id);
             DrawGameIcon(c,row.Icon,8,y+36,52,ObsidianIcon.Bag,row.Slot);
@@ -159,7 +160,8 @@ internal sealed partial class Feature
             { choice = row.Id; dye0=dye1=0; }
             y+=76;
         }
-        Pager(c,y,ref choiceOffset,equipment.Length,5);
+        Pager(c,y,ref choiceOffset,displayed.Length,5);
+        if(onlyFavorites && !j.FavouritePieces.Contains(choice) && choice!=0) {equipment=null;choice=0;}
         End(c,y+57);
     }
 

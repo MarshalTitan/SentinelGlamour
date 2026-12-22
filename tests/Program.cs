@@ -45,6 +45,12 @@ var j = f.Book!;
 var w = f.Closet;
 var l = f.Library;
 {
+    var prefs=new Journal{ExcludeShop=true,Locked=true};
+    var safe=PlannerPreferences.Capture(prefs);
+    prefs.ExcludeShop=false;
+    Check(PlannerPreferences.Restore(prefs,safe,false) && !prefs.ExcludeShop &&
+        PlannerPreferences.Restore(prefs,safe,true) && prefs.ExcludeShop &&
+        !PlannerPreferences.Restore(prefs,"{}",true),"Safe preference preview and selective restore");
     var model = new Catalog();
     model.RegisterModel(1,new(2,100,0)); model.RegisterModel(2,new(2,100,0));
     model.RegisterModel(3,new(3,100,0)); model.RegisterModel(4,new(2,100,2));
@@ -52,6 +58,8 @@ var l = f.Library;
     var look=new Look {Slots=new(){[2]=new(2,20,1,2), [3]=new(3,22,1)}};
     var estimate=Budget.Calculate(look,w,_=>500,b=>b==1?50:null);
     Check(estimate is {Owned:1,Pieces:2,KnownGil:600,MissingPrices:1} && estimate.Dyes[1]==2,"Dye quantities and partial estimates");
+    var stocked=Budget.Calculate(look,w,_=>500,b=>b==1?50:null,b=>b==1?1:12);
+    Check(stocked is {KnownGil:550,MissingPrices:0},"Only missing dyes contribute to the buying budget");
     var history=new List<SpaceReading>{new(DateTimeOffset.UnixEpoch,100,800),new(DateTimeOffset.UnixEpoch.AddDays(10),200,800)};
     Check(Budget.Days(history)==60 && Budget.Days(history.Take(1).ToArray())==null,"Capacity needs sustained growth");
     model.DyeItems[1]=8;

@@ -14,6 +14,7 @@ internal sealed unsafe class Storage
     private static readonly InventoryType[] Inventory = [InventoryType.Inventory1, InventoryType.Inventory2, InventoryType.Inventory3, InventoryType.Inventory4];
     private static readonly InventoryType[] Retainer = [.. Enumerable.Range(0,7).Select(i => (InventoryType)((int)InventoryType.RetainerPage1+i))];
     internal SpaceReading? Capacity;
+    internal Dictionary<uint,int>? BagDyes;
     private ulong watching;
     private long readyAt;
     internal void Clear() => watching = 0;
@@ -27,7 +28,7 @@ internal sealed unsafe class Storage
     internal static uint Base(uint id) => id >= 2_000_000 ? 0 : id >= 1_000_000 ? id - 1_000_000 : id >= 500_000 ? id - 500_000 : id;
 
     private static Snapshot? Read(InventoryManager* manager, ReadOnlySpan<InventoryType> types, DateTimeOffset at,
-        Catalog catalog, int? expected = null, bool main = false)
+        Catalog catalog, int? expected = null, bool main = false, Dictionary<uint,int>? dyes=null)
     {
         int stacks = 0;
         HashSet<uint> ids = [];
@@ -44,6 +45,8 @@ internal sealed unsafe class Storage
                 uint id = Base(slot.ItemId);
                 if (id == 0 || slot.Quantity <= 0) return null;
                 ++stacks;
+                if (dyes!=null && catalog.DyeRowIds.Contains(id))
+                    dyes[id]=checked(dyes.GetValueOrDefault(id)+(int)slot.Quantity);
                 // A projected appearance is not evidence we still own its source item.
                 if (catalog.GearById.ContainsKey(id)) ids.Add(id);
             }
@@ -53,10 +56,12 @@ internal sealed unsafe class Storage
 
     internal Dictionary<string,Snapshot> Sample(Catalog catalog, bool atBell, DateTimeOffset at)
     {
-        Capacity=null;
+        Capacity=null; BagDyes=null;
+        Dictionary<uint,int> dyes=[];
         Dictionary<string,Snapshot> result = [];
         var manager = InventoryManager.Instance();
-        if (manager == null || Read(manager, Inventory, at, catalog, main:true) is not { } bags) return result;
+        if (manager == null || Read(manager, Inventory, at, catalog, main:true, dyes:dyes) is not { } bags) return result;
+        BagDyes=dyes;
         result["Inventory"] = bags;
         if (Read(manager, [InventoryType.EquippedItems], at, catalog) is { } gear) result["Equipped"] = gear;
         if (Read(manager, Armoury, at, catalog) is { } armoury) result["Armoury Chest"] = armoury;

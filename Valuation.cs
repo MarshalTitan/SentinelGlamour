@@ -11,7 +11,7 @@ internal readonly record struct AppearanceKey(int Slot,ulong Primary,ulong Secon
 internal sealed record Price(uint Currency,int Cost,int Yield,string Seller);
 internal sealed record Budget(int Pieces,int Owned,long KnownGil,int MissingPrices,Dictionary<byte,int> Dyes)
 {
-    internal static Budget Calculate(Look plan,Wardrobe closet,Func<uint,int?> quote,Func<byte,int?> dye)
+    internal static Budget Calculate(Look plan,Wardrobe closet,Func<uint,int?> quote,Func<byte,int?> dye, Func<byte,int>? stock=null)
     {
         var pieces=plan.Slots.Values.Select(x=>x.Item).Distinct().ToArray();
         long cost=0;
@@ -24,7 +24,11 @@ internal sealed record Budget(int Pieces,int Owned,long KnownGil,int MissingPric
         var dyes=plan.Slots.Values.SelectMany(x=>new[]{x.First,x.Second}).Where(n=>n>0)
             .GroupBy(x=>x).ToDictionary(g=>g.Key,g=>g.Count());
         foreach(var (id,count) in dyes)
-            if (dye(id) is int price && price>=0) cost+=(long)price*count;else unknown++;
+        {
+            int remaining=count-Math.Clamp(stock?.Invoke(id)??0,0,count);
+            if(remaining<=0)continue;
+            if (dye(id) is int price && price>=0) cost+=(long)price*remaining;else unknown++;
+        }
         return new(pieces.Length,owned,cost,unknown,dyes);
     }
     internal static Dictionary<uint,int> Needs(Journal book,Catalog catalog)
@@ -59,6 +63,7 @@ internal sealed partial class Catalog
     internal Dictionary<AppearanceKey,List<uint>> Variants = [];
     internal Dictionary<uint,int> Prices = [];
     internal Dictionary<byte,uint> DyeItems = [];
+    internal HashSet<uint> DyeRowIds=[];
     internal Dictionary<uint,string> Jobs = [];
     internal Dictionary<uint,uint> JobCategory = [];
     internal Dictionary<uint,HashSet<uint>> Rules=[];
@@ -86,6 +91,31 @@ internal sealed partial class Catalog
         if(supported.Count>0)Rules[category.RowId]=supported;
     }
 }
+internal sealed record PlannerPreferences(int Schema,bool ExcludeShop,bool ExcludeLimited,bool Locked,float Width,float Height)
+{
+    internal static string Capture(Journal j) => JsonSerializer.Serialize(
+        new PlannerPreferences(1,j.ExcludeShop,j.ExcludeLimited,j.Locked,j.OverlayWidth,j.OverlayHeight));
+    internal static bool Restore(Journal book,string json,bool apply)
+    {
+        if(!PreferencePart.Safe(json))return false;
+        try
+        {
+            using var d=JsonDocument.Parse(json);
+            var o=d.RootElement;
+            if(o.EnumerateObject().Count()!=6 || !o.TryGetProperty("Locked",out _) ||
+               !o.TryGetProperty("ExcludeShop",out _) || !o.TryGetProperty("ExcludeLimited",out _) ||
+               JsonSerializer.Deserialize<PlannerPreferences>(json) is not
+               {Schema:1, Width:>=80 and <=16384, Height:>=50 and <=16384} p)return false;
+            if(apply)
+            {
+                book.ExcludeShop=p.ExcludeShop;book.ExcludeLimited=p.ExcludeLimited;
+                book.Locked=p.Locked;book.OverlayWidth=p.Width;book.OverlayHeight=p.Height;
+            }
+            return true;
+        }
+        catch(JsonException){return false;}
+    }
+}
 internal sealed partial class Feature
 {
     private bool costs;
@@ -108,7 +138,13 @@ internal sealed partial class Feature
                 $"{x.Open} pieces missing in checked storage","Review outfit sources and alternatives",
                 Math.Clamp(x.Open*5,5,45),x.Open==1?45:20,48,RowId:x.Set.Id));
         },id=>CanRead() && (Library.Sets.ContainsKey(id) || Library.GearById.ContainsKey(id)) &&
-            commands?.ProcessCommand("/sglamour "+id)==true);
+            commands?.ProcessCommand("/sglamour "+id)==true,
+            ()=>CanRead()?PlannerPreferences.Capture(Book!):"",
+            (json,apply)=>{
+                if(!CanRead() || !PlannerPreferences.Restore(Book!,json,apply))return false;
+                if(apply) {overlayFirst=true;Changed("Planner preferences restored.");}
+                return true;
+            });
         disconnect.Push(p.Dispose);
         try
         {
@@ -150,20 +186,21 @@ internal sealed partial class Feature
     private void CostPanel(ObsidianCanvas c,Journal j)
     {
         var look=j.Current;
-        Heading(c,"Outfit costs","One appearance per item ID. Full dye list assumes both channels are applied again.",142);
+        Heading(c,"Outfit costs","One appearance per item ID. Dye costs deduct confirmed stock in your bags.",142);
         if(c.Button("back","Back",c.Width-130,10,128,44))costs=false;
         int? PriceOf(uint id)
         {
             int? gil=Library.Prices.TryGetValue(id,out var basePrice)?basePrice:null;
             return j.Quotes.TryGetValue(id,out int manual) && manual>=0 ? Math.Min(manual,gil??int.MaxValue) : gil;
         }
+        int InBags(byte b) => Library.DyeItems.TryGetValue(b,out var id)?storage.BagDyes?.GetValueOrDefault(id)??0:0;
         if(scanResults==null || scanResults.Look!=look)
         {
             var groups=Closet.Live.TryGetValue("Glamour Dresser",out var ds) ?
                 ds.Items.Where(Library.Models.ContainsKey).GroupBy(x=>Library.Models[x]).Where(g=>g.Count()>1)
                     .Select(g=>g.ToArray()).ToArray():[];
             scanResults=new(look,look==null?null:Budget.Calculate(look,Closet,PriceOf,
-                b=>Library.DyeItems.TryGetValue(b,out var id)?PriceOf(id):null),groups,Budget.Days(j.CapacityHistory));
+                b=>Library.DyeItems.TryGetValue(b,out var id)?PriceOf(id):null,InBags),groups,Budget.Days(j.CapacityHistory));
         }
         float y=117;
         void TextRow(string value,uint? color=null)
@@ -223,13 +260,15 @@ internal sealed partial class Feature
                 {costs=false;OpenItem(pick.Item);}
                 if (c.Button("preview"+pick.Item,"Try dyes",153,y,140,40)) Try(gear,pick.First,pick.Second);
                 if(c.Button("favorite"+pick.Item,j.FavouritePieces.Contains(pick.Item)?"Unfavourite":"Favourite",304,y,158,40))
-                {Journal.Toggle(j.FavouritePieces,pick.Item);Changed();}
+                {Journal.Toggle(j.FavouritePieces,pick.Item);equipment=null;Changed();}
                 y+=60;
             }
-            TextRow("Dye shopping list · full quantities before inventory",Ink);
+            TextRow("Dye shopping list · all selected channels",Ink);
             foreach(var (dye,count) in value.Dyes)
             {
-                TextRow($"{count} × {Library.Dyes.GetValueOrDefault(dye)??"Unknown dye"}");
+                string supply=storage.BagDyes==null || !Library.DyeItems.ContainsKey(dye) ? "Stock unknown" :
+                    $"Bags {InBags(dye)} · Need {Math.Max(0,count-InBags(dye))}";
+                TextRow($"{count} × {Library.Dyes.GetValueOrDefault(dye)??"Unknown dye"} · {supply}");
                 if(Library.DyeItems.TryGetValue(dye,out var id))Quote(id);
                 else TextRow("Item link unavailable");
             }
@@ -240,7 +279,8 @@ internal sealed partial class Feature
             $"{latest.Used}/{latest.Capacity} slots · {latest.When.LocalDateTime:d} · "+
             (facts.Days is {} d?$"~{d} days until full":"No positive growth trend"),Ink);
         TextRow("Matching dresser models · check dye channels and job restrictions before cleanup.");
-        if(facts.Groups.Length==0) TextRow("No duplicates in the loaded dresser.");
+        if(!Closet.Live.ContainsKey("Glamour Dresser"))TextRow("Open the dresser to check for matching appearances.");
+        else if(facts.Groups.Length==0) TextRow("No duplicates in the loaded dresser.");
         Pager(c,y,ref duplicatePage,facts.Groups.Length,6);if(facts.Groups.Length>6)y+=60;
         foreach(var group in facts.Groups.Skip(duplicatePage).Take(6))
             TextRow(string.Join(" · ",group.Select(x=>Library.GearById[x].Name)));

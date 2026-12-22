@@ -129,7 +129,7 @@ internal sealed partial class Feature : IDisposable
             Book.Completion??=new();
             profileId=Book.Completion.Lodestone;
         }
-        costs=false;editingCost=0;comparisons.Clear();scanResults=null;filterJob=duplicatePage=0;
+        storage.BagDyes=null;onlyFavorites=false;costs=false;editingCost=0;comparisons.Clear();scanResults=null;filterJob=duplicatePage=0;
         Closet = new();
         if (Book != null) Closet.Apply(Book, [], out _, true);
         storage.Clear();
@@ -247,6 +247,7 @@ internal sealed partial class Feature : IDisposable
         Dictionary<string,Snapshot> sample;
         try { sample = storage.Sample(Library, atBell, DateTimeOffset.UtcNow); }
         catch { sample = []; }
+        if(costs)scanResults=null;
         if (sample.ContainsKey("Glamour Dresser")) RecordSpace(Book);
         check.Observe(sample);
         bool changed=Closet.Apply(Book, sample, out var persist);
