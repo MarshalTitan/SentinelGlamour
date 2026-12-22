@@ -3,6 +3,9 @@ namespace SentinelGlamour;
 public sealed class Journal
 {
     public CompletionLog Completion { get; set; } = new();
+    public HashSet<uint> FavouritePieces {get;set;}=[];
+    public Dictionary<uint,int> Quotes {get;set;}=[];
+    public List<SpaceReading> CapacityHistory {get;set;}=[];
     public HashSet<uint> Favourites { get; set; } = [];
     public HashSet<uint> Wish { get; set; } = [];
     public List<Look> Looks { get; set; } = [];
@@ -41,6 +44,7 @@ public sealed class Journal
 
 public sealed class Look
 {
+    public uint Job {get;set;}
     public string Name { get; set; } = "";
     public Dictionary<int, Selection> Slots { get; set; } = [];
 }

@@ -40,6 +40,28 @@ internal sealed partial class Catalog
             yield return 0;
         }
         var items = data.GetExcelSheet<Item>();
+        foreach (var row in data.GetExcelSheet<ClassJob>())
+        {
+            string abbr=row.Abbreviation.ExtractText().ToUpperInvariant();
+            if(row.RowId!=0 && abbr.Length>0 && typeof(ClassJobCategory).GetProperty(abbr)?.PropertyType==typeof(bool)) Jobs[row.RowId]=abbr;
+            yield return 1;
+        }
+        foreach(var group in data.GetExcelSheet<ClassJobCategory>())
+        {
+            JobRules(group);
+            yield return 1;
+        }
+        foreach(var x in data.GetExcelSheet<StainTransient>())
+        {
+            if (x.RowId is >0 and <=255)
+            {
+                foreach(var example in x.Item)
+                    if (example.RowId>0 && items.TryGetRow(example.RowId,out var dye) && !dye.IsUntradable)
+                    { DyeItems[(byte)x.RowId]=example.RowId;break; }
+            }
+            yield return 1;
+        }
+        var dyeRows=DyeItems.Values.ToHashSet();
         var slots = data.GetExcelSheet<EquipSlotCategory>().ToDictionary(s => s.RowId, Slot);
         var jobs = data.GetExcelSheet<ClassJobCategory>().ToDictionary(s => s.RowId, s => s.Name.ExtractText());
         var races = data.GetExcelSheet<EquipRaceCategory>().ToDictionary(s => s.RowId, Race);
@@ -64,6 +86,8 @@ internal sealed partial class Catalog
             string job = jobs.GetValueOrDefault(row.ClassJobCategory.RowId) ?? "";
             string requirement = $"Lv. {row.LevelEquip}" + (job.Length == 0 ? "" : " · " + job) + races.GetValueOrDefault(row.EquipRestriction.RowId);
             GearById[row.RowId] = new(row.RowId, name, slot, row.Icon, row.DyeCount, requirement, Cabinet.ContainsKey(row.RowId), row.IsPvP);
+            JobCategory[row.RowId]=row.ClassJobCategory.RowId;
+            RegisterModel(row.RowId,new(slot,row.ModelMain,row.ModelSub));
             if (!row.IsUntradable && row.ItemSearchCategory.RowId != 0)
                 Add(row.RowId, "Trade", "Check the market board for listings.");
         }
@@ -91,7 +115,8 @@ internal sealed partial class Catalog
         foreach (var offer in data.GetSubrowExcelSheet<GilShopItem>().Flatten())
         {
             yield return 5;
-            if (!GearById.ContainsKey(offer.Item.RowId) || offer.Item.ValueNullable is not { } item) continue;
+            if ((!GearById.ContainsKey(offer.Item.RowId) && !dyeRows.Contains(offer.Item.RowId)) || offer.Item.ValueNullable is not { } item) continue;
+            if(item.PriceMid>0 && item.PriceMid<=int.MaxValue)Prices[item.RowId]=(int)item.PriceMid;
             var name = shops.GetRowOrDefault(offer.RowId)?.Name.ExtractText();
             if (string.IsNullOrWhiteSpace(name)) name = $"Gil shop #{offer.RowId}";
             Add(item.RowId, "Gil", $"{name} · {item.PriceMid:N0} gil base price");

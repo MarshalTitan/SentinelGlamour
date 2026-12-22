@@ -13,6 +13,7 @@ internal sealed unsafe class Storage
     ];
     private static readonly InventoryType[] Inventory = [InventoryType.Inventory1, InventoryType.Inventory2, InventoryType.Inventory3, InventoryType.Inventory4];
     private static readonly InventoryType[] Retainer = [.. Enumerable.Range(0,7).Select(i => (InventoryType)((int)InventoryType.RetainerPage1+i))];
+    internal SpaceReading? Capacity;
     private ulong watching;
     private long readyAt;
     internal void Clear() => watching = 0;
@@ -52,6 +53,7 @@ internal sealed unsafe class Storage
 
     internal Dictionary<string,Snapshot> Sample(Catalog catalog, bool atBell, DateTimeOffset at)
     {
+        Capacity=null;
         Dictionary<string,Snapshot> result = [];
         var manager = InventoryManager.Instance();
         if (manager == null || Read(manager, Inventory, at, catalog, main:true) is not { } bags) return result;
@@ -73,9 +75,11 @@ internal sealed unsafe class Storage
         var dresser = MirageManager.Instance();
         if (dresser != null && dresser->PrismBoxLoaded)
         {
+            int occupied=0;
             HashSet<uint> gearIds = [], pieces = [];
             for (int i = 0; i < dresser->PrismBoxItemIds.Length; ++i)
             {
+                if(dresser->PrismBoxItemIds[i]!=0)occupied++;
                 uint id = Base(dresser->PrismBoxItemIds[i]);
                 if (id == 0) continue;
                 if (catalog.Sets.TryGetValue(id, out var set))
@@ -85,6 +89,7 @@ internal sealed unsafe class Storage
                 }
                 else if (catalog.GearById.ContainsKey(id)) gearIds.Add(id);
             }
+            Capacity=new(at,occupied,dresser->PrismBoxItemIds.Length);
             result["Glamour Dresser"] = new(at, gearIds);
             result["Stored outfits"] = new(at, pieces);
         }

@@ -6,8 +6,10 @@ namespace SentinelGlamour;
 
 internal sealed partial class Feature
 {
+    private bool onlyFavorites;
     private void BeginPlan(Journal j)
     {
+        equipment=null;choice=0;choiceOffset=0;
         lookName = j.Current?.Name ?? "";
         deleting = false;
     }
@@ -22,6 +24,7 @@ internal sealed partial class Feature
     }
     private void Planner(ObsidianCanvas c, Journal j)
     {
+        if(costs){CostPanel(c,j);return;}
         Heading(c,"Glamour planner","Save pieces and dyes. Try on one piece at a time without equipping or consuming it.");
         if (dyeIds.Length != Library.Dyes.Count)
         {
@@ -53,7 +56,7 @@ internal sealed partial class Feature
             }
             if (b.Button("copy","Duplicate",2*width+34,170,width,43))
             {
-                if (j.SaveLook(Clean(current.Name+" copy"),current.Slots.Values)) { BeginPlan(j); Changed("Copy saved."); }
+                if (j.SaveLook(Clean(current.Name+" copy"),current.Slots.Values)) { j.Current!.Job=current.Job; BeginPlan(j); Changed("Copy saved."); }
                 else Tell("The plan limit is 100.");
             }
             if (b.Button("remove",deleting?"Confirm":"Delete",3*width+43,170,width,43,color:Danger))
@@ -68,6 +71,22 @@ internal sealed partial class Feature
             }
         }
         float y = 353;
+        if(c.Button("costs","Cost estimate, matching models and dye list",4,y,c.Width-8,42,ObsidianIcon.Bag,Mint))
+        {costs=true; scanResults=null; editingCost=0;}
+        y+=58;
+        if(jobs==null || jobs.Length!=Library.Jobs.Count+1)
+        {
+            jobIds=[0,..Library.Jobs.Keys];
+            jobs=["Any job",..Library.Jobs.Values];
+        }
+        filterJob=Math.Max(0,Array.IndexOf(jobIds,j.Current?.Job??0));
+        if(j.Current!=null && Choose(c,4,y,c.Width-8,"job",ref filterJob,jobs))
+        {j.Current.Job=jobIds[filterJob];equipment=null;choice=0;choiceOffset=0;Changed();}
+        y+=j.Current!=null?54:0;
+        if(Switch(c,y+20,"Show favourite appearances only",onlyFavorites))
+        {onlyFavorites=!onlyFavorites;equipment=null;choice=0;choiceOffset=0;}
+        y+=56;
+        
         if (j.Current is { } plan && plan.Slots.Count>0)
         {
             var owned = plan.Slots.Values.Count(s=>Closet.Status(s.Item).State==Evidence.Owned);
@@ -83,7 +102,7 @@ internal sealed partial class Feature
                 var dyes = string.Join(" / ", new byte[]{pick.First,pick.Second}.Take(item?.Dyes??0)
                     .Select(id=>Library.Dyes.GetValueOrDefault(id)??"Unknown"));
                 box.Text(item?.Name??$"Item #{pick.Item}",85,mid-17,20,box.Width-left-95,Ink,true);
-                box.Text(dyes.Length == 0 ? Short(f) : Short(f)+"   ·   "+dyes,85,mid+18,17,box.Width-left-95,Tint(f));
+                box.Text(Library.CanWear(pick.Item,plan.Job)==false?"Job mismatch":dyes.Length == 0 ? Short(f) : Short(f)+"   ·   "+dyes,85,mid+18,17,box.Width-left-95,Tint(f));
                 if (box.Hit($"info{pick.Slot}",12,mid-37,box.Width-left-17,72,"View acquisition and ownership")) OpenItem(pick.Item);
                 float actionWidth = (left-29)/3f;
                 if (box.Button("edit"+pick.Slot,"Edit",box.Width-left,mid-21,actionWidth,42)) Edit(pick);
@@ -105,6 +124,7 @@ internal sealed partial class Feature
             var term = search.Trim();
             uint.TryParse(term,out uint id);
             equipment = [.. Library.GearById.Values.Where(g => g.Fits(slot) &&
+                (!onlyFavorites || j.FavouritePieces.Contains(g.Id)) && Library.CanWear(g.Id,j.Current?.Job??0)!=false &&
                 (term.Length==0 || g.Id == id || g.Name.Contains(term,StringComparison.OrdinalIgnoreCase)))
                 .OrderByDescending(g => Closet.Status(g.Id).State == Evidence.Owned).ThenByDescending(g => g.Id)];
         }
@@ -123,6 +143,9 @@ internal sealed partial class Feature
             if (card.Button("fitting","Try on",24+x,card.Height-61,x,44)) Try(chosen,v.First,v.Second);
             if (card.Button("details","Sources",32+2*x,card.Height-61,x,44)) OpenItem(chosen.Id);
             y+=card.Height+13;
+            if(c.Button("fave",j.FavouritePieces.Contains(chosen.Id)?"Remove from favourite appearances":"Add to favourite appearances",4,y,c.Width-8,40))
+            {Journal.Toggle(j.FavouritePieces,chosen.Id);results=null;Changed();}
+            y+=56;
         }
         if (equipment.Length == 0) { c.Text("No matching equipment in this slot.",8,y+23,20,c.Width-16,Silver); y+=57; }
         choiceOffset = Math.Clamp(choiceOffset,0,Math.Max(0,(equipment.Length-1)/5*5));
@@ -168,7 +191,7 @@ internal sealed partial class Feature
         if (Switch(prefs,94,"Remember previous storage",j.Remember))
         {
             j.Remember=!j.Remember;
-            if (!j.Remember) { j.Memory.Clear(); j.Completion.ClearScans(); check.Reset(); }
+            if (!j.Remember) { j.CapacityHistory.Clear(); j.Memory.Clear(); j.Completion.ClearScans(); check.Reset(); }
             Closet.Apply(j,new(Closet.Live),out _,true);
             if (j.Remember) j.Completion.Record(Library,Closet,check.Pieces);
             proposal=preview="";

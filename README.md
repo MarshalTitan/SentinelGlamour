@@ -61,3 +61,11 @@ python .github/package.py check
 ```
 
 The native test host uses synthetic data. In game, compare a set with four of five pieces, store and recover only part of an outfit, move equipment between containers and confirm that stale entries remain distinct. Try dyes on one- and two-channel pieces. Test two characters and a reload with a minimized tracker. Check both themes and verify that movement is smooth with the catalog open and closed.
+
+## Outfit costs · 0.2.0.0
+
+Open Planner, select a saved look and choose **Cost estimate, matching models and dye list** or `/sglamour costs`. Pick a job to filter equipment where the sheet has explicit flags. Check level, race, dye channels and restrictions yourself. Try dyes opens the native preview. Save favourite appearances in Planner. Matching models require identical slot, main and secondary model data. Dresser suggestions never remove an item. Different restrictions still matter.
+
+Known gil costs use the cheaper entered unit quote or base gil shop price, excluding live appearances. The dye list assumes all selected channels need new dyes. Unknown offers make the estimate partial. Exchange lists separate currencies if available. Market prices, vendor access, recipes and quest prerequisites need confirmation. Open the piece for links to inventory, crafting, achievements and travel. The Inventory reservation list uses one copy per appearance and peak dye demand across saved looks.
+
+With storage memory on, opening the dresser records the number of occupied slots. The last 60 observed dates can estimate remaining days from net changes over at least 24 hours at the same capacity. Disable storage memory to discard this history. No preview changes your gear, purchases anything or uploads to a collection site.

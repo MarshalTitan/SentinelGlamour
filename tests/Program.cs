@@ -44,6 +44,20 @@ Check(f.Summary().Contains("25/40 unique pieces") && f.Summary().Contains("13 mi
 var j = f.Book!;
 var w = f.Closet;
 var l = f.Library;
+{
+    var model = new Catalog();
+    model.RegisterModel(1,new(2,100,0)); model.RegisterModel(2,new(2,100,0));
+    model.RegisterModel(3,new(3,100,0)); model.RegisterModel(4,new(2,100,2));
+    Check(model.OtherModels(1).SequenceEqual([2u]),"Exact model, slot and submodel");
+    var look=new Look {Slots=new(){[2]=new(2,20,1,2), [3]=new(3,22,1)}};
+    var estimate=Budget.Calculate(look,w,_=>500,b=>b==1?50:null);
+    Check(estimate is {Owned:1,Pieces:2,KnownGil:600,MissingPrices:1} && estimate.Dyes[1]==2,"Dye quantities and partial estimates");
+    var history=new List<SpaceReading>{new(DateTimeOffset.UnixEpoch,100,800),new(DateTimeOffset.UnixEpoch.AddDays(10),200,800)};
+    Check(Budget.Days(history)==60 && Budget.Days(history.Take(1).ToArray())==null,"Capacity needs sustained growth");
+    model.DyeItems[1]=8;
+    var need=Budget.Needs(new Journal {Looks=[look,look]},model);
+    Check(need[8]==2 && need[20]==1,"Outfits protect shared items without duplicate reservation");
+}
 var set = l.Sets[800];
 var score = l.Rank(w).Single(x=>x.Set==set);
 Check(score.Owned==4 && score.Total==5 && score.Open==1 && score.Fraction==.8f,"Four of five is 80 percent and one missing");

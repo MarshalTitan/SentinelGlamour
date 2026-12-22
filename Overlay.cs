@@ -14,7 +14,7 @@ internal sealed partial class Feature
 
     public void ExtraDraw()
     {
-        if (Book is not { Overlay: true } j || !Live || !Ready || !Library.Sets.TryGetValue(j.SelectedSet, out var set))
+        if (pi!=null && PlanningPort.Private(pi) || Book is not { Overlay: true } j || !Live || !Ready || !Library.Sets.TryGetValue(j.SelectedSet, out var set))
         {
             overlayFirst = true;
             return;

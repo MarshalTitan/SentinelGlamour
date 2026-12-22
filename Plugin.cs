@@ -98,6 +98,7 @@ internal sealed partial class Feature : IDisposable
         if (framework != null) framework.Update += Update;
         if (pi != null)
         {
+            WirePlanning(pi);
             pi.ActivePluginsChanged += InvalidateCompanions;
             try
             {
@@ -128,6 +129,7 @@ internal sealed partial class Feature : IDisposable
             Book.Completion??=new();
             profileId=Book.Completion.Lodestone;
         }
+        costs=false;editingCost=0;comparisons.Clear();scanResults=null;filterJob=duplicatePage=0;
         Closet = new();
         if (Book != null) Closet.Apply(Book, [], out _, true);
         storage.Clear();
@@ -245,6 +247,7 @@ internal sealed partial class Feature : IDisposable
         Dictionary<string,Snapshot> sample;
         try { sample = storage.Sample(Library, atBell, DateTimeOffset.UtcNow); }
         catch { sample = []; }
+        if (sample.ContainsKey("Glamour Dresser")) RecordSpace(Book);
         check.Observe(sample);
         bool changed=Closet.Apply(Book, sample, out var persist);
         if (Book.Remember && changed && Book.Completion.Record(Library, Closet, check.Pieces))
@@ -255,6 +258,8 @@ internal sealed partial class Feature : IDisposable
 
     public bool Command(string args)
     {
+        costs=args.Trim().Equals("costs",StringComparison.OrdinalIgnoreCase);
+        if(costs){settings.Page=3;return false;}
         if (uint.TryParse(args, out uint item) && item > 0)
         {
             if (Ready) OpenItem(item);
@@ -276,6 +281,7 @@ internal sealed partial class Feature : IDisposable
     }
     internal void Index()
     {
+        scanResults=null;
         scores = Ready ? Library.Rank(Closet,Book?.Completion) : [];
         full = scores.Count(s => s.Open == 0);
         progressCounts = Ready && Book != null ? CollectionProgress.Read(Library, Closet, Book.Completion) : default;
@@ -303,6 +309,7 @@ internal sealed partial class Feature : IDisposable
     }
     private void Changed(string note = "")
     {
+        scanResults=null;
         results = null;
         RebuildFocus();
         Refresh();
@@ -327,6 +334,7 @@ internal sealed partial class Feature : IDisposable
 
     public void Draw(int page, ObsidianCanvas c)
     {
+        if (pi!=null && PlanningPort.Private(pi)){Heading(c,"Privacy mode","Collection details hidden.");End(c,130);return;}
         lastVisible = Environment.TickCount64;
         if (Book == null || !Live)
         {
