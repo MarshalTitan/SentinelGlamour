@@ -11,7 +11,7 @@ namespace SentinelGlamour;
 internal sealed partial class Feature
 {
     private static readonly (string Button, string Peer)[] Links =
-        [("Craft","Workshop"),("Buy","Exchange"),("Locate","Atlas"),("Find","Inventory"),("Track","Goals")];
+        [("Craft","Workshop"),("Vendors","Exchange"),("Locate","Atlas"),("Find","Inventory"),("Track","Goals")];
     private string[] peerLines = [];
     private uint peerItem;
     private int leadOffset;
@@ -52,6 +52,11 @@ internal sealed partial class Feature
             }
             else
             {
+                if (peer=="Exchange")
+                {
+                    var vendors=pi.GetIpcSubscriber<uint,bool>(SentinelCore.Ipc.Production.VendorSearch);
+                    if(vendors.HasFunction && vendors.InvokeFunc(gear.Id))return;
+                }
                 var gate = pi.GetIpcSubscriber<uint,bool>(prefix + (peer == "Goals" ? "TrackItem.v1" : "Lookup.v1"));
                 if (gate.HasFunction && gate.InvokeFunc(gear.Id)) return;
                 if (!gate.HasFunction && peer is "Inventory" or "Goals" &&
